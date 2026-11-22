@@ -4,6 +4,7 @@ import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -11,6 +12,12 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {CpuSampler, GpuSampler, NetSampler, TempSampler, readMemory} from './sensors.js';
 
 const BAR_WIDTH = 270;
+
+// St.BoxLayout `vertical: true` is deprecated since GNOME 48 (and may go away); `orientation` is the replacement.
+// GNOME 46 only knows `vertical`, so pick by shell version.
+const VERTICAL = parseInt(Config.PACKAGE_VERSION) >= 48
+    ? {orientation: Clutter.Orientation.VERTICAL}
+    : {vertical: true};
 
 // `title` is what the "Show in top bar" switches say, so keep it plain language.
 const CHIPS = [
@@ -133,15 +140,15 @@ function sectionTitle(text) {
 }
 
 function makeSection(title) {
-    const box = new St.BoxLayout({vertical: true, style_class: 'pp-section'});
+    const box = new St.BoxLayout({...VERTICAL, style_class: 'pp-section'});
     box.add_child(sectionTitle(title));
     return box;
 }
 
 const PulseIndicator = GObject.registerClass(
 class PulseIndicator extends PanelMenu.Button {
-    _init(ext) {
-        super._init(0.5, 'Panel Pulse', false);
+    constructor(ext) {
+        super(0.5, 'Panel Pulse', false);
         this._ext = ext;
         this._settings = ext.getSettings();
         this.add_style_class_name('pp-button');
@@ -193,8 +200,8 @@ class PulseIndicator extends PanelMenu.Button {
     _buildMenu() {
         const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
         const cols = new St.BoxLayout({style_class: 'pp-popup', x_expand: true});
-        const left = new St.BoxLayout({vertical: true, style_class: 'pp-col'});
-        const right = new St.BoxLayout({vertical: true, style_class: 'pp-col'});
+        const left = new St.BoxLayout({...VERTICAL, style_class: 'pp-col'});
+        const right = new St.BoxLayout({...VERTICAL, style_class: 'pp-col'});
         cols.add_child(left);
         cols.add_child(right);
         item.add_child(cols);
@@ -226,7 +233,7 @@ class PulseIndicator extends PanelMenu.Button {
 
         const net = makeSection('Network');
         this._netTotalRow = makeRow('All connections', '', true);
-        this._netList = new St.BoxLayout({vertical: true});
+        this._netList = new St.BoxLayout({...VERTICAL});
         net.add_child(this._netTotalRow.actor);
         net.add_child(this._netList);
         left.add_child(net);
@@ -245,7 +252,7 @@ class PulseIndicator extends PanelMenu.Button {
         right.add_child(this._gpuSection);
 
         const temps = makeSection('Temperatures');
-        this._tempList = new St.BoxLayout({vertical: true});
+        this._tempList = new St.BoxLayout({...VERTICAL});
         temps.add_child(this._tempList);
         right.add_child(temps);
 
