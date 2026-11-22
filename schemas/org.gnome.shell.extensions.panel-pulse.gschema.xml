@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.panel-pulse" path="/org/gnome/shell/extensions/panel-pulse/">
+    <key name="visible" type="as">
+      <default>['cpu', 'mem', 'gpu', 'net', 'temp']</default>
+      <summary>Stats shown in the top bar</summary>
+    </key>
+    <key name="temp-source" type="s">
+      <default>'cpu'</default>
+      <summary>Component the top-bar temperature follows (cpu, gpu, ssd, hottest)</summary>
+    </key>
+    <key name="interval" type="u">
+      <default>2</default>
+      <summary>Refresh interval in seconds</summary>
+    </key>
+  </schema>
+</schemalist>

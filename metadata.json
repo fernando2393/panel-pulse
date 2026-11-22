@@ -1,0 +1,7 @@
+{
+  "uuid": "panel-pulse@fernando",
+  "name": "Panel Pulse",
+  "description": "Compact system stats in the top bar: CPU, memory, GPU, network and temperature, with a detailed dropdown.",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.panel-pulse"
+}
