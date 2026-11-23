@@ -1,6 +1,8 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import {nameSensors, probeHwmon} from './naming.js';
+
 const decoder = new TextDecoder();
 
 function readText(path) {
@@ -123,33 +125,61 @@ export class NetSampler {
     }
 }
 
+function listDir(path) {
+    const names = [];
+    try {
+        const en = Gio.File.new_for_path(path).enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+        let info;
+        while ((info = en.next_file(null)))
+            names.push(info.get_name());
+        en.close(null);
+    } catch (e) {
+        // missing or unreadable directory: treat as empty
+    }
+    return names;
+}
+
 export class TempSampler {
     constructor() {
-        this._sensors = [];
-        for (let i = 0; i < 16; i++) {
-            const base = `/sys/class/hwmon/hwmon${i}`;
-            const name = readText(`${base}/name`)?.trim();
-            if (!name)
-                continue;
-            for (let j = 1; j <= 8; j++) {
-                const path = `${base}/temp${j}_input`;
-                if (!GLib.file_test(path, GLib.FileTest.EXISTS))
-                    continue;
-                const label = readText(`${base}/temp${j}_label`)?.trim();
-                this._sensors.push({path, name: label ? `${name} ${label}` : name});
+        const list = [];
+        for (const hw of listDir('/sys/class/hwmon').sort()) {
+            const dir = `/sys/class/hwmon/${hw}`;
+            const facts = probeHwmon(dir);
+            const nums = listDir(dir)
+                .map(f => f.match(/^temp(\d+)_input$/))
+                .filter(m => m)
+                .map(m => Number(m[1]))
+                .sort((a, b) => a - b);
+            for (const n of nums) {
+                const label = readText(`${dir}/temp${n}_label`)?.trim() || null;
+                list.push({path: `${dir}/temp${n}_input`, label, facts});
             }
         }
+        this._sensors = nameSensors(list);
         this.readings = [];
     }
 
     update() {
-        this.readings = [];
+        const out = [];
+        const groups = new Map();
         for (const s of this._sensors) {
-            const raw = Number(readText(s.path));
-            const c = raw / 1000;
-            if (c > 0 && c < 150)
-                this.readings.push({name: s.name, value: c});
+            const c = Number(readText(s.path)) / 1000;
+            if (!(c > 0 && c < 150))
+                continue;
+            if (s.group !== null && s.group !== undefined) {
+                const seen = groups.get(s.group);
+                if (seen) {
+                    seen.value = Math.max(seen.value, c);
+                    continue;
+                }
+                const r = {name: s.name, kind: s.kind, primary: s.primary, value: c};
+                groups.set(s.group, r);
+                out.push(r);
+            } else {
+                out.push({name: s.name, kind: s.kind, primary: s.primary, value: c});
+            }
         }
+        this.readings = out;
     }
 }
 

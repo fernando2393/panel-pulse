@@ -32,7 +32,7 @@ const CHIPS = [
 const TEMP_SOURCES = [
     {id: 'cpu', title: 'Processor'},
     {id: 'gpu', title: 'Graphics card'},
-    {id: 'ssd', title: 'SSD (NVMe)'},
+    {id: 'ssd', title: 'Storage drive (SSD)'},
     {id: 'hottest', title: 'Hottest component'},
 ];
 
@@ -67,21 +67,6 @@ function size(bytes) {
     if (bytes < 1e9)
         return `${Math.round(bytes / 1e6)} MB`;
     return `${(bytes / 1073741824).toFixed(1)} GB`;
-}
-
-// Human-friendly names for raw hwmon sensor names.
-function friendlySensor(name) {
-    if (/^k10temp Tccd(\d+)/.test(name))
-        return `Processor cores ${name.match(/Tccd(\d+)/)[1]}`;
-    if (/^(k10temp|coretemp)/.test(name))
-        return 'Processor';
-    if (/^nvme/.test(name))
-        return 'SSD (NVMe)';
-    if (/^iwlwifi|^wifi|^ath|^mt76/.test(name))
-        return 'Wi-Fi card';
-    if (/^amdgpu|^nouveau/.test(name))
-        return 'Graphics card';
-    return name;
 }
 
 function friendlyIface(name) {
@@ -340,25 +325,58 @@ class PulseIndicator extends PanelMenu.Button {
             this._updateMenu();
     }
 
+    _cpuTemp() {
+        const r = this.temp.readings.filter(x => x.kind === 'cpu');
+        return (r.find(x => x.primary) ?? r[0])?.value ?? null;
+    }
+
+    _gpuTemp() {
+        const r = this.temp.readings.filter(x => x.kind === 'gpu');
+        const nv = this.gpu.data && this.gpu.data.temp > 0 ? this.gpu.data.temp : null;
+        return nv ?? (r.find(x => x.primary) ?? r[0])?.value ?? null;
+    }
+
+    _ssdTemp() {
+        const v = this.temp.readings.filter(x => x.kind === 'storage' && x.primary).map(x => x.value);
+        return v.length ? Math.max(...v) : null;
+    }
+
+    _hottestTemp() {
+        const all = this.temp.readings.map(x => x.value);
+        if (this.gpu.data && this.gpu.data.temp > 0)
+            all.push(this.gpu.data.temp);
+        return all.length ? Math.max(...all) : null;
+    }
+
+    _tempSourceAvailable(id) {
+        switch (id) {
+        case 'cpu':
+            return this._cpuTemp() !== null;
+        case 'gpu':
+            return this.gpu.available || this.temp.readings.some(x => x.kind === 'gpu');
+        case 'ssd':
+            return this._ssdTemp() !== null;
+        default:
+            return true;
+        }
+    }
+
+    _updateTempItems() {
+        for (const [id, it] of Object.entries(this._tempItems))
+            it.visible = this._tempSourceAvailable(id);
+    }
+
     // Temperature of the component chosen in the menu (default: processor).
     _barTemp() {
-        const r = this.temp.readings;
-        const gpu = this.gpu.data && this.gpu.data.temp > 0 ? this.gpu.data.temp : null;
-        switch (this._settings.get_string('temp-source')) {
-        case 'gpu':
-            return gpu;
-        case 'ssd':
-            return r.find(x => /^nvme/.test(x.name))?.value ?? null;
-        case 'hottest': {
-            const all = r.map(x => x.value);
-            if (gpu !== null)
-                all.push(gpu);
-            return all.length ? Math.max(...all) : null;
-        }
-        default:
-            return (r.find(x => /Tctl|Package id 0/.test(x.name)) ??
-                r.find(x => /^(k10temp|coretemp)/.test(x.name)))?.value ?? null;
-        }
+        const src = this._settings.get_string('temp-source');
+        const pick = {cpu: () => this._cpuTemp(), gpu: () => this._gpuTemp(), ssd: () => this._ssdTemp(),
+            hottest: () => this._hottestTemp()}[src];
+        const v = pick ? pick() : null;
+        if (v !== null)
+            return v;
+        if (src === 'hottest')
+            return null;
+        return this._cpuTemp() ?? this._hottestTemp();
     }
 
     _renderGpu() {
@@ -414,10 +432,23 @@ class PulseIndicator extends PanelMenu.Button {
 
         // Temperatures
         this._tempList.destroy_all_children();
-        for (const r of this.temp.readings)
-            this._tempList.add_child(makeRow(friendlySensor(r.name), `${Math.round(r.value)}°C`).actor);
-        if (g && g.temp > 0)
-            this._tempList.add_child(makeRow('Graphics card', `${Math.round(g.temp)}°C`).actor);
+        const rows = this.temp.readings.map(r => ({kind: r.kind, name: r.name, value: r.value}));
+        if (g && g.temp > 0) {
+            const nv = {
+                kind: 'gpu',
+                name: rows.some(r => r.kind === 'gpu') ? 'Graphics card (NVIDIA)' : 'Graphics card',
+                value: g.temp,
+            };
+            let at = -1;
+            rows.forEach((r, i) => {
+                if (r.kind === 'cpu')
+                    at = i;
+            });
+            rows.splice(at + 1, 0, nv);
+        }
+        for (const r of rows)
+            this._tempList.add_child(makeRow(r.name, `${Math.round(r.value)}°C`).actor);
+        this._updateTempItems();
     }
 
     destroy() {
