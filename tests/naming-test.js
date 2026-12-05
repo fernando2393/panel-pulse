@@ -1,7 +1,9 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import System from 'system';
-import {KINDS, classify, nameSensors, probeHwmon} from '../naming.js';
+import {
+    KINDS, activeNetReadings, classify, defaultRouteIface, listedReadings, nameSensors, probeHwmon,
+} from '../naming.js';
 
 let failures = 0;
 
@@ -149,6 +151,35 @@ check('first sensor becomes primary',
         ['cpu', 'gpu', 'storage', 'wifi', 'other']);
     check('KINDS ids', KINDS.map(k => k.id).join(),
         'cpu,gpu,memory,storage,motherboard,cooler,ethernet,wifi,battery,other');
+}
+
+// default route
+{
+    const route = (i, dest, metric, mask) => `${i}\t${dest}\t0\t0003\t0\t0\t${metric}\t${mask}\t0\t0\t0`;
+    const text = ['header', route('tun0', '00000000', 50, '00000000'),
+        route('wlan0', '00000000', 600, '00000000'), route('eth0', '00000000', 100, '00000000'),
+        route('eth1', '0001A8C0', 1, '00FFFFFF')].join('\n');
+    check('default route skips tunnels, takes lowest metric',
+        defaultRouteIface(text, n => n !== 'tun0'), 'eth0');
+    check('default route offline', defaultRouteIface('header\n', () => true), null);
+}
+
+// what the list shows
+{
+    const r = (name, kind, value, primary = true, iface = null) => ({name, kind, value, primary, iface});
+    const all = [r('cpu', 'cpu', 40), r('ccd', 'cpu', 38, false), r('ssd', 'storage', 36),
+        r('eth', 'ethernet', 33, true, 'eth0'), r('wifi', 'wifi', 34)];
+    const wifi = {iface: 'wlan0', kind: 'wifi'};
+    check('list on wifi (sensor without iface)',
+        listedReadings(all, wifi, 75).map(x => x.name), ['cpu', 'ssd', 'wifi']);
+    check('list on ethernet',
+        listedReadings(all, {iface: 'eth0', kind: 'ethernet'}, 75).map(x => x.name), ['cpu', 'ssd', 'eth']);
+    check('list offline', listedReadings(all, null, 75).map(x => x.name), ['cpu', 'ssd']);
+    check('hot hidden sensors appear',
+        listedReadings([r('ccd', 'cpu', 80, false), r('eth', 'ethernet', 75, true, 'eth0')], wifi, 75)
+            .map(x => x.name), ['ccd', 'eth']);
+    check('other card of same kind is not used',
+        activeNetReadings(all, {iface: 'eth9', kind: 'ethernet'}), []);
 }
 
 // probe on a nonexistent dir never throws

@@ -9,10 +9,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {KINDS} from './naming.js';
+import {KINDS, activeNetReadings, listedReadings} from './naming.js';
 import {CpuSampler, GpuSampler, NetSampler, TempSampler, readMemory} from './sensors.js';
 
 const BAR_WIDTH = 270;
+// Temperatures (°C) that turn a reading yellow and red.
+const TEMP_WARN = 75;
+const TEMP_CRIT = 85;
 
 // St.BoxLayout `vertical: true` is deprecated since GNOME 48 (and may go away); `orientation` is the replacement.
 // GNOME 46 only knows `vertical`, so pick by shell version.
@@ -32,11 +35,16 @@ const CHIPS = [
 // Which component the top-bar temperature follows: any sensor kind naming.js knows
 // (only the ones present on this machine are shown), plus "hottest".
 const TEMP_SOURCES = [
-    ...KINDS.map(k => ({id: k.id, title: k.id === 'storage' ? 'Storage drive' : k.title})),
+    // the two network card kinds are one choice: whichever card is in use
+    ...KINDS.filter(k => k.id !== 'wifi').map(k => {
+        if (k.id === 'ethernet')
+            return {id: 'network', title: 'Network card (in use)'};
+        return {id: k.id, title: k.id === 'storage' ? 'Storage drive' : k.title};
+    }),
     {id: 'hottest', title: 'Hottest component'},
 ];
 // Older settings values that were renamed.
-const TEMP_SOURCE_ALIASES = {ssd: 'storage'};
+const TEMP_SOURCE_ALIASES = {ssd: 'storage', ethernet: 'network', wifi: 'network'};
 const tempSourceId = id => TEMP_SOURCE_ALIASES[id] ?? id;
 
 const pct = v => `${Math.round(v)}%`;
@@ -86,7 +94,7 @@ function friendlyIface(name) {
 
 // Severity class for a value: '', 'pp-warn' or 'pp-crit'.
 function severity(kind, v) {
-    const [warn, crit] = kind === 'temp' ? [75, 85] : [70, 90];
+    const [warn, crit] = kind === 'temp' ? [TEMP_WARN, TEMP_CRIT] : [70, 90];
     if (v >= crit)
         return 'pp-crit';
     if (v >= warn)
@@ -333,7 +341,9 @@ class PulseIndicator extends PanelMenu.Button {
     _kindTemp(kind) {
         if (kind === 'gpu' && this.gpu.data && this.gpu.data.temp > 0)
             return this.gpu.data.temp;
-        const r = this.temp.readings.filter(x => x.kind === kind);
+        const r = kind === 'network'
+            ? activeNetReadings(this.temp.readings, this.net.active)
+            : this.temp.readings.filter(x => x.kind === kind);
         const prim = r.filter(x => x.primary);
         const v = (prim.length ? prim : r).map(x => x.value);
         return v.length ? Math.max(...v) : null;
@@ -421,21 +431,8 @@ class PulseIndicator extends PanelMenu.Button {
 
         // Temperatures
         this._tempList.destroy_all_children();
-        const rows = this.temp.readings.map(r => ({kind: r.kind, name: r.name, value: r.value}));
-        if (g && g.temp > 0) {
-            const nv = {
-                kind: 'gpu',
-                name: rows.some(r => r.kind === 'gpu') ? 'Graphics card (NVIDIA)' : 'Graphics card',
-                value: g.temp,
-            };
-            let at = -1;
-            rows.forEach((r, i) => {
-                if (r.kind === 'cpu')
-                    at = i;
-            });
-            rows.splice(at + 1, 0, nv);
-        }
-        for (const r of rows)
+        // (the graphics card's own temperature is in its section above)
+        for (const r of listedReadings(this.temp.readings, this.net.active, TEMP_WARN))
             this._tempList.add_child(makeRow(r.name, `${Math.round(r.value)}°C`).actor);
         this._updateTempItems();
     }

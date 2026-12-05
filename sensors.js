@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {nameSensors, probeHwmon} from './naming.js';
+import {defaultRouteIface, nameSensors, probeHwmon} from './naming.js';
 
 const decoder = new TextDecoder();
 
@@ -79,6 +79,15 @@ export function readMemory() {
 
 const VIRTUAL_IFACE = /^(tailscale|tun|tap|wg|ppp|zt|vboxnet|vmnet)/;
 
+function readActiveCard() {
+    const has = (name, entry) => GLib.file_test(`/sys/class/net/${name}/${entry}`, GLib.FileTest.EXISTS);
+    // only real hardware has a device link; tunnels and bridges don't
+    const iface = defaultRouteIface(readText('/proc/net/route'), name => has(name, 'device'));
+    if (!iface)
+        return null;
+    return {iface, kind: has(iface, 'wireless') || has(iface, 'phy80211') ? 'wifi' : 'ethernet'};
+}
+
 export class NetSampler {
     constructor() {
         this._prev = new Map();
@@ -86,9 +95,11 @@ export class NetSampler {
         this.ifaces = [];
         this.rx = 0;   // total download over physical links, bytes/s
         this.tx = 0;   // total upload over physical links, bytes/s
+        this.active = null;   // {iface, kind} of the card carrying the default route
     }
 
     update() {
+        this.active = readActiveCard();
         const text = readText('/proc/net/dev');
         if (!text)
             return;
@@ -172,11 +183,11 @@ export class TempSampler {
                     seen.value = Math.max(seen.value, c);
                     continue;
                 }
-                const r = {name: s.name, kind: s.kind, primary: s.primary, value: c};
+                const r = {name: s.name, kind: s.kind, primary: s.primary, iface: s.iface, value: c};
                 groups.set(s.group, r);
                 out.push(r);
             } else {
-                out.push({name: s.name, kind: s.kind, primary: s.primary, value: c});
+                out.push({name: s.name, kind: s.kind, primary: s.primary, iface: s.iface, value: c});
             }
         }
         this.readings = out;

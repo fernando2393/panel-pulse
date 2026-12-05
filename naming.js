@@ -106,6 +106,7 @@ export function probeHwmon(dir) {
         devicePath: null,
         pciClass: null,
         netType: null,
+        iface: null,
         thermalType: null,
         model: null,
     };
@@ -128,6 +129,7 @@ export function probeHwmon(dir) {
 
         const iface = findNetIface(dev, pciAncestor);
         if (iface) {
+            facts.iface = iface;
             const n = `/sys/class/net/${iface}`;
             facts.netType = exists(`${n}/wireless`) || exists(`${n}/phy80211`)
                 ? 'wifi' : 'ethernet';
@@ -333,6 +335,7 @@ export function nameSensors(sensors) {
                 name: p.detail ? `${d.title} ${p.detail}` : d.title,
                 primary: p.primary,
                 group: p.group,
+                iface: d.facts.iface ?? null,
                 _title: d.title,
                 _order: out.length,
             });
@@ -345,6 +348,40 @@ export function nameSensors(sensors) {
         (a._title < b._title ? -1 : a._title > b._title ? 1 : 0) ||
         (b.primary - a.primary) ||
         a._order - b._order);
-    return out.map(({path, kind, name, primary, group}) =>
-        ({path, kind, name, primary, group}));
+    return out.map(({path, kind, name, primary, group, iface}) =>
+        ({path, kind, name, primary, group, iface}));
+}
+
+const NET_KINDS = ['ethernet', 'wifi'];
+
+// Interface of the default route in /proc/net/route text: lowest metric among
+// those isPhysical accepts (so a VPN tunnel never wins). null when offline.
+export function defaultRouteIface(text, isPhysical) {
+    let best = null;
+    for (const line of (text || '').split('\n').slice(1)) {
+        const f = line.trim().split(/\s+/);
+        if (f.length < 8 || f[1] !== '00000000' || f[7] !== '00000000' || !isPhysical(f[0]))
+            continue;
+        const metric = Number(f[6]);
+        if (!best || metric < best.metric)
+            best = {name: f[0], metric};
+    }
+    return best?.name ?? null;
+}
+
+// Readings of the network card in use. active is {iface, kind} or null. Some
+// drivers don't say which interface they belong to; those match by kind.
+export function activeNetReadings(readings, active) {
+    if (!active)
+        return [];
+    const exact = readings.filter(r => NET_KINDS.includes(r.kind) && r.iface === active.iface);
+    return exact.length ? exact : readings.filter(r => r.kind === active.kind && !r.iface);
+}
+
+// What the temperature list shows: each device's main sensor, only the network
+// card in use, and anything else once it reaches hotAt.
+export function listedReadings(readings, active, hotAt) {
+    const net = new Set(activeNetReadings(readings, active));
+    return readings.filter(r => r.value >= hotAt ||
+        (r.primary && (!NET_KINDS.includes(r.kind) || net.has(r))));
 }
