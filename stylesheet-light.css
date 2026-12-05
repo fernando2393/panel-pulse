@@ -1,0 +1,25 @@
+/* Light shell theme. GNOME loads this file instead of stylesheet.css, so it
+ * repeats every rule; keep the two in step. .pp-warn / .pp-crit stay bright
+ * because they color the top bar, which is dark in both themes. */
+.pp-button { padding: 0 4px; }
+.pp-box { spacing: 0; }
+.pp-chip { spacing: 4px; padding: 0 6px; }
+.pp-icon { icon-size: 14px; }
+.pp-value { font-weight: 600; font-size: 0.93em; text-align: right; font-feature-settings: "tnum"; }
+.pp-warn { color: #f5c211; }
+.pp-crit { color: #ff7b63; }
+
+.pp-popup { spacing: 30px; padding: 4px 2px; }
+.pp-col { min-width: 290px; spacing: 28px; }
+.pp-section { spacing: 7px; }
+.pp-section-title { font-weight: 700; font-size: 0.85em; letter-spacing: 1px; color: rgba(0,0,0,0.55); }
+.pp-row-name { color: rgba(0,0,0,0.72); }
+.pp-row-value { font-weight: 600; color: rgba(0,0,0,0.88); }
+.pp-row-strong { color: #000000; font-weight: 700; }
+.pp-sub { color: rgba(0,0,0,0.55); font-size: 0.9em; }
+.pp-bar { background-color: rgba(0,0,0,0.10); border-radius: 3px; }
+.pp-bar-fill { background-color: #3584e4; border-radius: 3px; }
+.pp-bar-fill.pp-warn-bg { background-color: #e5a50a; }
+.pp-bar-fill.pp-crit-bg { background-color: #e01b24; }
+.pp-core { background-color: #3584e4; border-radius: 2px; width: 12px; }
+.pp-core-track { spacing: 3px; }
