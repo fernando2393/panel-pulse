@@ -9,6 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {KINDS} from './naming.js';
 import {CpuSampler, GpuSampler, NetSampler, TempSampler, readMemory} from './sensors.js';
 
 const BAR_WIDTH = 270;
@@ -28,13 +29,15 @@ const CHIPS = [
     {id: 'temp', title: 'Temperature'},
 ];
 
-// Which component the top-bar temperature follows.
+// Which component the top-bar temperature follows: any sensor kind naming.js knows
+// (only the ones present on this machine are shown), plus "hottest".
 const TEMP_SOURCES = [
-    {id: 'cpu', title: 'Processor'},
-    {id: 'gpu', title: 'Graphics card'},
-    {id: 'ssd', title: 'Storage drive (SSD)'},
+    ...KINDS.map(k => ({id: k.id, title: k.id === 'storage' ? 'Storage drive' : k.title})),
     {id: 'hottest', title: 'Hottest component'},
 ];
+// Older settings values that were renamed.
+const TEMP_SOURCE_ALIASES = {ssd: 'storage'};
+const tempSourceId = id => TEMP_SOURCE_ALIASES[id] ?? id;
 
 const pct = v => `${Math.round(v)}%`;
 // Top-bar numbers are zero-padded so every chip keeps the same width (04%, 13%, 38°C).
@@ -281,7 +284,7 @@ class PulseIndicator extends PanelMenu.Button {
     }
 
     _markTempSource() {
-        const cur = this._settings.get_string('temp-source');
+        const cur = tempSourceId(this._settings.get_string('temp-source'));
         for (const [id, it] of Object.entries(this._tempItems))
             it.setOrnament(id === cur ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
     }
@@ -325,19 +328,14 @@ class PulseIndicator extends PanelMenu.Button {
             this._updateMenu();
     }
 
-    _cpuTemp() {
-        const r = this.temp.readings.filter(x => x.kind === 'cpu');
-        return (r.find(x => x.primary) ?? r[0])?.value ?? null;
-    }
-
-    _gpuTemp() {
-        const r = this.temp.readings.filter(x => x.kind === 'gpu');
-        const nv = this.gpu.data && this.gpu.data.temp > 0 ? this.gpu.data.temp : null;
-        return nv ?? (r.find(x => x.primary) ?? r[0])?.value ?? null;
-    }
-
-    _ssdTemp() {
-        const v = this.temp.readings.filter(x => x.kind === 'storage' && x.primary).map(x => x.value);
+    // Temperature of one kind of component. Several devices of a kind (two drives, two
+    // network cards): the hottest primary sensor; a kind without primaries: its hottest sensor.
+    _kindTemp(kind) {
+        if (kind === 'gpu' && this.gpu.data && this.gpu.data.temp > 0)
+            return this.gpu.data.temp;
+        const r = this.temp.readings.filter(x => x.kind === kind);
+        const prim = r.filter(x => x.primary);
+        const v = (prim.length ? prim : r).map(x => x.value);
         return v.length ? Math.max(...v) : null;
     }
 
@@ -349,16 +347,11 @@ class PulseIndicator extends PanelMenu.Button {
     }
 
     _tempSourceAvailable(id) {
-        switch (id) {
-        case 'cpu':
-            return this._cpuTemp() !== null;
-        case 'gpu':
-            return this.gpu.available || this.temp.readings.some(x => x.kind === 'gpu');
-        case 'ssd':
-            return this._ssdTemp() !== null;
-        default:
+        if (id === 'hottest')
             return true;
-        }
+        if (id === 'gpu' && this.gpu.available)
+            return true;
+        return this._kindTemp(id) !== null;
     }
 
     _updateTempItems() {
@@ -368,15 +361,11 @@ class PulseIndicator extends PanelMenu.Button {
 
     // Temperature of the component chosen in the menu (default: processor).
     _barTemp() {
-        const src = this._settings.get_string('temp-source');
-        const pick = {cpu: () => this._cpuTemp(), gpu: () => this._gpuTemp(), ssd: () => this._ssdTemp(),
-            hottest: () => this._hottestTemp()}[src];
-        const v = pick ? pick() : null;
-        if (v !== null)
+        const src = tempSourceId(this._settings.get_string('temp-source'));
+        const v = src === 'hottest' ? this._hottestTemp() : this._kindTemp(src);
+        if (v !== null || src === 'hottest')
             return v;
-        if (src === 'hottest')
-            return null;
-        return this._cpuTemp() ?? this._hottestTemp();
+        return this._kindTemp('cpu') ?? this._hottestTemp();
     }
 
     _renderGpu() {

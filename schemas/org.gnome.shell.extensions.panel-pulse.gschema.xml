@@ -7,7 +7,7 @@
     </key>
     <key name="temp-source" type="s">
       <default>'cpu'</default>
-      <summary>Component the top-bar temperature follows (cpu, gpu, ssd, hottest)</summary>
+      <summary>Component the top-bar temperature follows (a sensor kind from naming.js KINDS, e.g. cpu, gpu, storage, ethernet, wifi; or hottest)</summary>
     </key>
     <key name="interval" type="u">
       <default>2</default>
