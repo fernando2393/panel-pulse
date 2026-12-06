@@ -109,6 +109,7 @@ export function probeHwmon(dir) {
         iface: null,
         thermalType: null,
         model: null,
+        disk: null,   // block device name, spinning disks only
     };
     try {
         facts.rawName = readTrim(`${dir}/name`) || '';
@@ -137,6 +138,12 @@ export function probeHwmon(dir) {
 
         if (/^thermal_zone\d+$/.test(GLib.path_get_basename(dev)))
             facts.thermalType = readTrim(`${dev}/type`);
+
+        if (facts.driver === 'drivetemp') {
+            const block = listDir(`${dev}/block`)[0];
+            if (block && readTrim(`/sys/block/${block}/queue/rotational`) === '1')
+                facts.disk = block;
+        }
 
         if (facts.driver === 'nvme' || facts.driver === 'drivetemp') {
             const m = readTrim(`${dev}/model`);
@@ -279,7 +286,18 @@ function labelDevice(kind, driver, sensors) {
     });
 }
 
-export function nameSensors(sensors) {
+// Nuvoton board chips expose many inputs that are unconnected, empty or repeat
+// the processor. Where there is a SYSTIN (the board's own sensor), keep only it.
+function usefulSensors(sensors) {
+    const isNct = s => /^nct\d/.test(s.facts?.driver ?? '');
+    const withSystin = new Set(sensors.filter(s => isNct(s) && s.label === 'SYSTIN').map(deviceKey));
+    return sensors
+        .filter(s => !withSystin.has(deviceKey(s)) || s.label === 'SYSTIN')
+        .map(s => (withSystin.has(deviceKey(s)) ? {...s, label: null} : s));
+}
+
+export function nameSensors(allSensors) {
+    const sensors = usefulSensors(allSensors);
     // Group sensors per device, keeping input order.
     const devices = new Map();
     for (const s of sensors) {
@@ -294,7 +312,9 @@ export function nameSensors(sensors) {
         d.kind = classify(f);
         if (d.kind === 'other')
             d.title = `Other (${f.driver || f.rawName || 'sensor'})`;
-        else if (d.kind === 'storage' && f.driver === 'nvme')
+        else if (d.kind === 'storage' && f.disk)
+            d.title = 'Hard drive';
+        else if (d.kind === 'storage' && ['nvme', 'drivetemp'].includes(f.driver))
             d.title = 'SSD';
         else
             d.title = KINDS.find(k => k.id === d.kind).title;
@@ -336,6 +356,7 @@ export function nameSensors(sensors) {
                 primary: p.primary,
                 group: p.group,
                 iface: d.facts.iface ?? null,
+                disk: d.facts.disk ?? null,
                 _title: d.title,
                 _order: out.length,
             });
@@ -348,8 +369,8 @@ export function nameSensors(sensors) {
         (a._title < b._title ? -1 : a._title > b._title ? 1 : 0) ||
         (b.primary - a.primary) ||
         a._order - b._order);
-    return out.map(({path, kind, name, primary, group, iface}) =>
-        ({path, kind, name, primary, group, iface}));
+    return out.map(({path, kind, name, primary, group, iface, disk}) =>
+        ({path, kind, name, primary, group, iface, disk}));
 }
 
 const NET_KINDS = ['ethernet', 'wifi'];

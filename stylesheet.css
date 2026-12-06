@@ -6,17 +6,20 @@
 .pp-warn { color: #f5c211; }
 .pp-crit { color: #ff7b63; }
 
-.pp-popup { spacing: 30px; padding: 4px 2px; }
-.pp-col { min-width: 290px; spacing: 28px; }
+.pp-popup { spacing: 28px; padding: 4px 2px; }
+.pp-col { spacing: 28px; }
 .pp-section { spacing: 7px; }
+.pp-rows { spacing: 7px; }
+.pp-graphic { spacing: 7px; }
+.pp-graphic-gap { margin-bottom: 7px; }
+.pp-tile { spacing: 2px; }
 .pp-section-title { font-weight: 700; font-size: 0.85em; letter-spacing: 1px; color: rgba(255,255,255,0.55); }
-.pp-row-name { color: rgba(255,255,255,0.75); }
-.pp-row-value { font-weight: 600; }
+.pp-row-name { color: rgba(255,255,255,0.7); }
+.pp-row-value { color: #ffffff; font-weight: 600; }
 .pp-row-strong { color: #ffffff; font-weight: 700; }
 .pp-sub { color: rgba(255,255,255,0.5); font-size: 0.9em; }
 .pp-bar { background-color: rgba(255,255,255,0.12); border-radius: 3px; }
 .pp-bar-fill { background-color: #62a0ea; border-radius: 3px; }
 .pp-bar-fill.pp-warn-bg { background-color: #f5c211; }
 .pp-bar-fill.pp-crit-bg { background-color: #ff7b63; }
-.pp-core { background-color: #62a0ea; border-radius: 2px; width: 12px; }
-.pp-core-track { spacing: 3px; }
+.pp-core-fill { background-color: #62a0ea; }
