@@ -42,7 +42,7 @@ const CHIPS = [
     {id: 'cpu', title: 'Processor usage'},
     {id: 'mem', title: 'Memory (RAM) usage'},
     {id: 'gpu', title: 'Graphics card usage'},
-    {id: 'net', title: 'Network traffic (down + up)', width: '2.2em'},
+    {id: 'net', title: 'Network traffic (down + up)', width: '4.9em'},
     {id: 'temp', title: 'Temperature'},
 ];
 
@@ -75,9 +75,9 @@ function rate(bps) {
     return `${(bps / 1e9).toFixed(2)} GB/s`;
 }
 
-// Compact, near-constant-width form for the top bar: 345B, 1.2K, 12K, 345K, 1.2M ...
+// Compact form for the top bar, with real units: 345 B/s, 1.2 KB/s, 12 KB/s, 1.2 MB/s ...
 function rateShort(bps) {
-    const units = ['B', 'K', 'M', 'G'];
+    const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
     let v = bps;
     let u = 0;
     while (v >= 999.5 && u < units.length - 1) {
@@ -85,7 +85,7 @@ function rateShort(bps) {
         u++;
     }
     const text = u > 0 && v < 9.95 ? v.toFixed(1) : String(Math.round(v));
-    return `${text}${units[u]}`;
+    return `${text} ${units[u]}`;
 }
 
 function size(bytes) {

@@ -5,6 +5,12 @@ All notable changes to Panel Pulse are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1]
+
+### Changed
+
+- The network speed in the top bar now shows full units (`B/s`, `KB/s`, `MB/s`, `GB/s`) instead of a single letter.
+
 ## [1.0.0]
 
 First release.
