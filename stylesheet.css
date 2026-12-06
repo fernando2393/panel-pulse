@@ -15,8 +15,8 @@
 .pp-tile { spacing: 2px; }
 .pp-section-title { font-weight: 700; font-size: 0.85em; letter-spacing: 1px; color: rgba(255,255,255,0.55); }
 .pp-row-name { color: rgba(255,255,255,0.7); }
-.pp-row-value { color: #ffffff; font-weight: 600; }
-.pp-row-strong { color: #ffffff; font-weight: 700; }
+.pp-row-value { color: #ffffff; }
+.pp-row-strong { color: #ffffff; }
 .pp-sub { color: rgba(255,255,255,0.5); font-size: 0.9em; }
 .pp-bar { background-color: rgba(255,255,255,0.12); border-radius: 3px; }
 .pp-bar-fill { background-color: #62a0ea; border-radius: 3px; }

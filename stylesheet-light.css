@@ -18,8 +18,8 @@
 .pp-tile { spacing: 2px; }
 .pp-section-title { font-weight: 700; font-size: 0.85em; letter-spacing: 1px; color: rgba(0,0,0,0.55); }
 .pp-row-name { color: rgba(0,0,0,0.6); }
-.pp-row-value { color: #000000; font-weight: 600; }
-.pp-row-strong { color: #000000; font-weight: 700; }
+.pp-row-value { color: #000000; }
+.pp-row-strong { color: #000000; }
 .pp-sub { color: rgba(0,0,0,0.55); font-size: 0.9em; }
 .pp-bar { background-color: rgba(0,0,0,0.10); border-radius: 3px; }
 .pp-bar-fill { background-color: #3584e4; border-radius: 3px; }
