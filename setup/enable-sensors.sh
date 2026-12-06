@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Fernando García Sanz
+
 # One-time setup for Panel Pulse's root-gated readings. Run with sudo.
 #   enable-sensors.sh                 processor power draw + hard drive and motherboard temperatures
 #   enable-sensors.sh --undo          remove both

@@ -1,0 +1,49 @@
+name: Bug report
+description: Report something in Panel Pulse that does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: gnome-version
+    attributes:
+      label: GNOME Shell version
+      description: "Output of `gnome-shell --version`, for example GNOME Shell 50.1"
+      placeholder: GNOME Shell 50.1
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and version
+      placeholder: Ubuntu 26.04
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and the steps that lead to it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: hwmon
+    attributes:
+      label: Output of `ls /sys/class/hwmon/*/name`
+      description: Optional. Paste the output of the command. It lists the sensor drivers on your machine.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: journal
+    attributes:
+      label: Output of `journalctl --user -b | grep -i "panel pulse"`
+      description: Optional. Paste the matching log lines from the current session.
+      render: text
+    validations:
+      required: false

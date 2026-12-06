@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install GJS, zip and GLib tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gjs zip libglib2.0-bin
+
+      - name: Run tests
+        run: |
+          gjs -m tests/naming-test.js
+          gjs -m tests/sensors-test.js
+          gjs -m tests/layout-test.js
+
+      - name: Check shell scripts
+        run: sh -n setup/enable-sensors.sh scripts/pack.sh
+
+      - name: Build the extension zip
+        run: sh scripts/pack.sh
+
+      - name: Upload the zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-pulse-extension
+          path: dist/*.zip

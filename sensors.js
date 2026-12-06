@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Fernando García Sanz
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -185,7 +188,7 @@ export class DiskGate {
     }
 
     // io: completed reads + writes so far; read: fetches the temperature.
-    // Returns the temperature, or null while the disk is idle.
+    // Returns the temperature, or null while the disk is not in use.
     sample(now, io, read) {
         if (this._io !== null && io !== this._io)
             this._activeAt = now;

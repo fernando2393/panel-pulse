@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Fernando García Sanz
+
 // Pure layout helpers. No imports, so this file also runs under plain gjs (see tests/layout-test.js).
 
 // Bars for a per-thread chart `width` px wide: 3px gaps if the bars stay at least 3px wide,

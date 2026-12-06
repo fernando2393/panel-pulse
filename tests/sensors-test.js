@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Fernando García Sanz
+
 import System from 'system';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';

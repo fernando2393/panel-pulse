@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Fernando García Sanz */
+
 /* Light shell theme. GNOME loads this file instead of stylesheet.css, so it
  * repeats every rule; keep the two in step. .pp-warn / .pp-crit stay bright
  * because they color the top bar, which is dark in both themes. */

@@ -1,0 +1,59 @@
+name: Hardware report
+description: Tell us which Panel Pulse readings work on your machine
+title: "[Hardware]: "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Panel Pulse shows only the readings your hardware exposes. This report helps us
+        learn which ones work on different machines. Tick what you see in the extension
+        (after running `setup/enable-sensors.sh` if you use the root-only readings).
+  - type: input
+    id: gnome-version
+    attributes:
+      label: GNOME Shell version
+      placeholder: GNOME Shell 50.1
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: Processor model
+      placeholder: AMD Ryzen 7 5800X
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card model
+      placeholder: NVIDIA GeForce RTX 3070
+    validations:
+      required: true
+  - type: checkboxes
+    id: readings
+    attributes:
+      label: Which of these work on your machine?
+      description: Tick every reading that shows a value in Panel Pulse.
+      options:
+        - label: Processor temperature
+        - label: Processor power draw
+        - label: "Graphics card usage (NVIDIA)"
+        - label: "Graphics card temperature (NVIDIA)"
+        - label: "Graphics card power (NVIDIA)"
+        - label: "Graphics card usage (AMD)"
+        - label: "Graphics card temperature (AMD)"
+        - label: "Graphics card power (AMD)"
+        - label: "Graphics card usage (Intel)"
+        - label: "Graphics card temperature (Intel)"
+        - label: "Graphics card power (Intel)"
+        - label: Hard drive temperature
+        - label: Motherboard temperature
+        - label: Network card temperature
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that is missing, wrong or surprising. Optional.
+    validations:
+      required: false

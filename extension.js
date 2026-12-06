@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Fernando García Sanz
+
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -388,7 +391,19 @@ class PulseIndicator extends PanelMenu.Button {
         }
     }
 
+    // One bad reading must never stop the updates: log the first failure, keep going.
     _tick() {
+        try {
+            this._sample();
+        } catch (e) {
+            if (!this._sampleFailed) {
+                this._sampleFailed = true;
+                console.error(`Panel Pulse: sampling failed: ${e}\n${e.stack ?? ''}`);
+            }
+        }
+    }
+
+    _sample() {
         this.cpu.update();
         this.cpuPower.update();
         this.net.update();
@@ -566,7 +581,7 @@ class PulseIndicator extends PanelMenu.Button {
             .filter(r => !(r.kind === 'cpu' && r.primary) && !(gpuPath && r.path === gpuPath))
             .map(r => [r.name, `${Math.round(r.value)}°C`]);
         for (const name of this.temp.idle)
-            items.push([name, 'idle']);
+            items.push([name, 'not in use']);
         this._tempsSection.visible = items.length > 0;
         this._tempList.destroy_all_children();
         for (const row of chunk(items, TILES_PER_ROW)) {
